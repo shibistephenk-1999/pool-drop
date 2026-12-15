@@ -1,0 +1,234 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Sky Dive: Pool Drop</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <canvas id="game-canvas"></canvas>
+
+  <!-- ==================== MAIN MENU ==================== -->
+  <div id="menu-overlay" class="overlay visible">
+    <div class="menu-shell glass-panel">
+      <header class="brand-header">
+        <div class="brand-pill">120M SKYLINE DROP</div>
+        <h1 class="brand-title">SKY DIVE: <span class="accent-grad">POOL DROP</span></h1>
+        <p class="brand-sub">Leap off the golden-hour skyscraper. Nail the tiny plaza pool. Splash to win — miss and splat.</p>
+      </header>
+
+      <section class="setup-row">
+        <div class="field-group">
+          <label class="field-label" for="input-name">CALLSIGN</label>
+          <input id="input-name" class="glass-input" type="text" maxlength="16" placeholder="SKYFOX" value="SKYFOX" autocomplete="off" />
+        </div>
+
+        <div class="field-group">
+          <span class="field-label">SUIT COLOR</span>
+          <div id="color-swatches" class="swatch-row"></div>
+        </div>
+
+        <div class="field-group mode-group">
+          <span class="field-label">DROP MODE</span>
+          <div class="pill-toggle">
+            <button id="mode-parachute" class="pill-btn active" type="button">PARACHUTE</button>
+            <button id="mode-freefall" class="pill-btn" type="button">FREEFALL</button>
+          </div>
+          <div id="mode-desc" class="mode-desc">Press SPACE mid-air to deploy your 7-cell ram-air canopy &amp; glide into the pool.</div>
+        </div>
+      </section>
+
+      <div id="menu-error" class="error-banner hidden"></div>
+
+      <section class="play-grid">
+        <!-- Solo Drop -->
+        <div class="play-card glass-sub">
+          <div class="card-tag tag-cyan">SINGLE PLAYER</div>
+          <h2>Solo Showdown</h2>
+          <p class="card-desc">Drop instantly against smart AI skydivers racing for the same tiny pool.</p>
+          <div class="slider-row">
+            <label for="slider-bots">AI Bots</label>
+            <input id="slider-bots" type="range" min="0" max="3" step="1" value="3" />
+            <span id="bots-value" class="slider-val">3</span>
+          </div>
+          <button id="btn-play-solo" class="btn btn-primary btn-full" type="button">PLAY SOLO</button>
+        </div>
+
+        <!-- Private Multiplayer -->
+        <div class="play-card glass-sub">
+          <div class="card-tag tag-gold">PRIVATE MULTIPLAYER &bull; MAX 4</div>
+          <h2>Friends Room</h2>
+          <p class="card-desc">Create a private 4-letter room code or join a friend's drop lobby.</p>
+          <div class="mp-join-row">
+            <input id="input-room-code" class="glass-input code-input" type="text" maxlength="4" placeholder="CODE" autocomplete="off" />
+            <button id="btn-join-room" class="btn btn-secondary" type="button">JOIN ROOM</button>
+          </div>
+          <button id="btn-create-room" class="btn btn-coral btn-full" type="button">CREATE ROOM</button>
+        </div>
+      </section>
+
+      <footer class="menu-footer">
+        <span><b>WASD</b> Run / Steer</span>
+        <span><b>SPACE</b> Jump / Open Chute</span>
+        <span><b>MOUSE</b> Look</span>
+        <span><b>C</b> Pool Peek Cam</span>
+      </footer>
+    </div>
+  </div>
+
+  <!-- ==================== WAITING ROOM LOBBY ==================== -->
+  <div id="lobby-overlay" class="overlay hidden">
+    <div class="lobby-shell glass-panel">
+      <header class="lobby-header">
+        <div>
+          <div class="brand-pill">PRIVATE DROP LOBBY</div>
+          <h2>ROOM <span id="lobby-code" class="code-badge">----</span></h2>
+        </div>
+        <div class="lobby-copy-wrap">
+          <button id="btn-copy-link" class="btn btn-secondary btn-sm" type="button">COPY INVITE LINK</button>
+          <span id="copy-toast" class="copy-toast hidden">Copied!</span>
+        </div>
+      </header>
+
+      <div class="lobby-mode-bar glass-sub">
+        <span class="field-label">MODE</span>
+        <div id="lobby-mode-host" class="pill-toggle hidden">
+          <button id="lobby-mode-parachute" class="pill-btn active" type="button">PARACHUTE</button>
+          <button id="lobby-mode-freefall" class="pill-btn" type="button">FREEFALL</button>
+        </div>
+        <div id="lobby-mode-display" class="mode-readonly">PARACHUTE</div>
+      </div>
+
+      <div id="lobby-players" class="roster-list"></div>
+
+      <div id="lobby-status" class="lobby-status">Waiting for all jumpers to ready up...</div>
+
+      <div class="lobby-actions">
+        <button id="btn-ready" class="btn btn-primary" type="button">READY UP</button>
+        <button id="btn-start-drop" class="btn btn-gold hidden" type="button" disabled>START DROP</button>
+        <button id="btn-leave-lobby" class="btn btn-ghost" type="button">LEAVE ROOM</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== IN-GAME HUD ==================== -->
+  <div id="hud" class="hud hidden">
+    <!-- Top Left: Mode, Round, Wind, Audio -->
+    <div class="hud-top-left">
+      <div class="hud-chip glass-chip">
+        <span id="hud-mode" class="mode-badge">PARACHUTE</span>
+        <span id="hud-round" class="round-label">ROUND 1</span>
+      </div>
+      <div class="hud-chip glass-chip wind-chip">
+        <span class="chip-kicker">WIND</span>
+        <svg id="hud-wind-arrow" class="wind-svg" viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M12 3 L18 19 L12 15 L6 19 Z" fill="currentColor" />
+        </svg>
+        <span id="hud-wind-speed" class="chip-val">1.4 m/s</span>
+      </div>
+      <div class="hud-mini-row">
+        <button id="btn-mute" class="icon-chip glass-chip" type="button" title="Toggle Sound">SFX ON</button>
+        <span id="hud-cam-pill" class="icon-chip glass-chip">C: PEEK OFF</span>
+      </div>
+    </div>
+
+    <!-- Top Center: Pool Distance & Compass -->
+    <div class="hud-top-center">
+      <div class="compass-pill glass-chip">
+        <div class="compass-ring">
+          <svg id="hud-compass-arrow" class="compass-svg" viewBox="0 0 28 28" aria-hidden="true">
+            <path d="M14 2 L22 23 L14 18 L6 23 Z" fill="currentColor" />
+          </svg>
+        </div>
+        <div class="compass-meta">
+          <span class="chip-kicker">POOL TARGET</span>
+          <div class="compass-nums">
+            <span id="hud-pool-dist" class="dist-val">42m</span>
+            <span id="hud-pool-bearing" class="bearing-val">AHEAD</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Top Right: Live Player Status Pills -->
+    <div id="hud-players" class="hud-top-right"></div>
+
+    <!-- Left Telemetry: Altitude Bar & Speeds -->
+    <div class="hud-telemetry glass-chip">
+      <div class="alt-bar-wrap">
+        <div class="alt-bar-track">
+          <div id="hud-alt-fill" class="alt-bar-fill"></div>
+        </div>
+      </div>
+      <div class="tele-readouts">
+        <div class="tele-block">
+          <span class="chip-kicker">ALTITUDE</span>
+          <span id="hud-alt" class="tele-big">120m</span>
+        </div>
+        <div class="tele-block">
+          <span class="chip-kicker">AIRSPEED</span>
+          <span id="hud-speed" class="tele-med">0 m/s</span>
+        </div>
+        <div class="tele-block">
+          <span class="chip-kicker">SINK</span>
+          <span id="hud-vspeed" class="tele-med">0 m/s</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Center Dynamic Prompt & Landing Toast -->
+    <div class="hud-center-stack">
+      <div id="hud-prompt" class="hud-prompt hidden">PRESS SPACE TO OPEN PARACHUTE</div>
+      <div id="hud-toast" class="hud-toast hidden"></div>
+    </div>
+
+    <!-- Bottom Right Controls Hint -->
+    <div class="hud-controls glass-chip">
+      <span><b>WASD</b> Move</span>
+      <span><b>SPACE</b> Jump/Chute</span>
+      <span><b>C</b> Look Down</span>
+      <span><b>ESC</b> Pause</span>
+    </div>
+  </div>
+
+  <!-- ==================== PAUSE / POINTER LOCK OVERLAY ==================== -->
+  <div id="pause-overlay" class="overlay hidden">
+    <div class="pause-shell glass-panel">
+      <div class="brand-pill">FLIGHT CONTROL</div>
+      <h2 id="pause-title">PAUSED</h2>
+      <p id="pause-sub" class="card-desc">Click Resume to lock mouse and steer your drop.</p>
+      <div class="pause-actions">
+        <button id="btn-resume" class="btn btn-primary btn-full" type="button">RESUME DROP</button>
+        <button id="btn-pause-restart" class="btn btn-secondary btn-full" type="button">NEW SOLO SEED</button>
+        <button id="btn-pause-menu" class="btn btn-ghost btn-full" type="button">MAIN MENU</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== ROUND RESULTS OVERLAY ==================== -->
+  <div id="results-overlay" class="overlay hidden">
+    <div class="results-shell glass-panel">
+      <header class="results-header">
+        <div class="results-top-tags">
+          <span class="brand-pill" id="results-mode-tag">PARACHUTE</span>
+        </div>
+        <h2 id="results-title">ROUND 1 RESULTS</h2>
+        <p id="results-subtitle" class="results-sub">SPLASH VICTORY!</p>
+      </header>
+
+      <div id="results-list" class="podium-list"></div>
+
+      <div id="results-wait-msg" class="lobby-status hidden">Waiting for host to launch next round...</div>
+
+      <div class="results-actions">
+        <button id="btn-next-round" class="btn btn-gold" type="button">NEXT ROUND</button>
+        <button id="btn-results-lobby" class="btn btn-secondary hidden" type="button">BACK TO LOBBY</button>
+        <button id="btn-results-menu" class="btn btn-ghost" type="button">MAIN MENU</button>
+      </div>
+    </div>
+  </div>
+
+  <script type="module" src="src/game.js"></script>
+</body>
+</html>
