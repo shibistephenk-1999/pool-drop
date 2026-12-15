@@ -920,12 +920,10 @@ function updateCamera(dt, nowSec) {
   let desiredLook;
 
   if (state.downCam && p.onRoof) {
-    // Rooftop Pool Peek: lift & lean over the launch edge to spot the tiny pool 120m below!
-    desiredPos = new THREE.Vector3(
-      p.x + meta.edgeDir.x * 4.2 - Math.sin(state.camYaw) * 1.2,
-      p.y + 7.2,
-      p.z + meta.edgeDir.z * 4.2 - Math.cos(state.camYaw) * 1.2
-    );
+    // Rooftop Pool Peek: position camera cleanly past the +12.4m launch overhang looking straight at the pool!
+    const edgePeekX = meta.edgeDir.x * 15.0 + meta.pool.x * 0.08;
+    const edgePeekZ = meta.edgeDir.z * 15.0 + meta.pool.z * 0.08;
+    desiredPos = new THREE.Vector3(edgePeekX, meta.roofY + 4.5, edgePeekZ);
     desiredLook = new THREE.Vector3(meta.pool.x, meta.pool.waterY + 1.5, meta.pool.z);
   } else {
     let targetPitch = state.camPitch;
